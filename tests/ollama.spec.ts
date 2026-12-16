@@ -26,6 +26,7 @@ test('only sends cited excerpts after opt-in and validates model sources', async
         json: {
           models: [
             local,
+            { ...local, name: 'second:local' },
             { ...local, name: 'model:cloud' },
             { ...local, name: 'remote', remote_host: 'cloud' },
           ],
@@ -45,28 +46,35 @@ test('only sends cited excerpts after opt-in and validates model sources', async
   })
   await page.goto('/')
   await page.getByText('Compare pages 3 and 5').click()
-  await page.getByText('Answer with Ollama').click()
+  await page.getByRole('button', { name: 'Choose model' }).click()
   expect(paths).toEqual([])
-  await page.getByText('List local models').click()
-  await expect(page.getByLabel('Local model').locator('option')).toHaveText(['fixture:latest'])
+  await page.getByRole('button', { name: 'Ollama', exact: true }).click()
+  await expect(page.locator('.model-list button')).toHaveText(['fixture:latest', 'second:local'])
+  await page.getByText('second:local').click()
+  await expect(page.getByRole('button', { name: 'Choose model' })).toContainText('second:local')
   expect(payload).toBe('')
   remote = true
-  await page.getByText('Generate answer').click()
-  await expect(page.getByRole('alert')).toContainText('No verified')
+  await page.getByText('Generate locally').click()
+  await expect(page.getByRole('alert')).toContainText('no longer available')
   expect(payload).toBe('')
   remote = false
-  await page.getByText('Generate answer').click()
+  await page.getByText('Generate locally').click()
   await expect.poll(() => payload.length).toBeGreaterThan(0)
-  await expect(page.getByRole('alert')).toContainText('No verified')
+  await expect(page.getByRole('alert')).toContainText('valid answer')
   expect(payload).toContain('42 metres')
   expect(payload).toContain('11 days')
   expect(payload).not.toContain('ibex')
   expect(payload).not.toContain('.pdf')
   expect(JSON.parse(payload)).not.toHaveProperty('tools')
+  expect(JSON.parse(payload).model).toBe('second:local')
+  expect(JSON.parse(JSON.parse(payload).messages[1].content).excerpts[1]).toMatchObject({
+    page: 5,
+    id: 1,
+  })
   valid = true
-  await page.getByText('Generate answer').click()
-  await expect(page.locator('.model p')).toContainText('earlier')
-  await expect(page.locator('.model img')).toHaveCount(0)
-  await page.locator('.model').getByText('Page 5').click()
+  await page.getByText('Generate locally').click()
+  await expect(page.locator('.model-result p')).toContainText('earlier')
+  await expect(page.locator('.model-result img')).toHaveCount(0)
+  await page.locator('.model-result').getByText('Page 5').click()
   await expect(page.getByLabel('Page number')).toHaveValue('5')
 })

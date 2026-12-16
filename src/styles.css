@@ -207,7 +207,6 @@ small {
 .menu,
 .toast,
 dialog,
-.info,
 .matchbar {
   background: white;
   border: 1px solid var(--line);
