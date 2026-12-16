@@ -6,6 +6,7 @@ import PDFDocument from 'pdfkit'
 import { landscape } from './landscape.mjs'
 
 await mkdir('public', { recursive: true })
+await copyFile('node_modules/@cantoo/pdf-lib/LICENSE.md', 'public/pdf-lib-LICENSE.txt')
 for (const dir of ['cmaps', 'standard_fonts', 'iccs', 'wasm']) {
   await cp('node_modules/pdfjs-dist/' + dir, 'public/' + dir, { recursive: true })
 }

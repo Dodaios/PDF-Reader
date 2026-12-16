@@ -140,14 +140,14 @@ test('keeps the previous file on errors, handles image-only and mixed pages', as
   expect(bounds!.width).toBeGreaterThan(bounds!.height)
 })
 
-test('treats PDF instructions, markup and links as inert data', async ({ page }) => {
+test('treats PDF instructions, markup and links as inert data', async ({ page, baseURL }) => {
   const leaks: string[] = []
   page.on('request', (req) => {
     if (
       req.method() !== 'GET' ||
       (!req.url().startsWith('blob:') &&
         !req.url().startsWith('data:') &&
-        !req.url().startsWith('http://127.0.0.1:4173/'))
+        !req.url().startsWith(baseURL + '/'))
     )
       leaks.push(req.url())
   })

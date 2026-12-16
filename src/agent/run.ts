@@ -1,4 +1,13 @@
-import { excerpt, find, hitLimit, rank, type Evidence, type Hit, type Index } from './document.ts'
+import {
+  excerpt,
+  find,
+  hitLimit,
+  rank,
+  supportsQuestion,
+  type Evidence,
+  type Hit,
+  type Index,
+} from './document.ts'
 import { plan } from './planner.ts'
 
 export type Focus = { hits: Hit[]; selected: number }
@@ -157,7 +166,7 @@ export function run(request: string, index: Index, current: number, previous: Fo
             ? 'Figures in context'
             : 'Summary in the document’s words'
     }
-    if (!ranked.length) {
+    if (!ranked.length || (mode === 'answer' && !supportsQuestion(query, ranked))) {
       title = 'I couldn’t find supporting text for that request. Try a term from the PDF.'
       evidence = []
       focus = empty

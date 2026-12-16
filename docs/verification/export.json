@@ -1,0 +1,51 @@
+{
+  "original": "ef1e05602948cc1435f9d812819d79084e41f2980c2bd6a1fbc9bf443f7115c7",
+  "edited": "d1301987caa1b757f0c654a4f859bd57c2b9b677fda74f15666ee0643a0069c9",
+  "pages": [
+    {
+      "page": 1,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": null
+    },
+    {
+      "page": 2,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": [
+        369,
+        867,
+        395,
+        889
+      ]
+    },
+    {
+      "page": 3,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": null
+    },
+    {
+      "page": 4,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": null
+    },
+    {
+      "page": 5,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": null
+    },
+    {
+      "page": 6,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": null
+    },
+    {
+      "page": 7,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": null
+    },
+    {
+      "page": 8,
+      "pdfiumAndPypdf": "pass",
+      "changedPixelsBox": null
+    }
+  ]
+}

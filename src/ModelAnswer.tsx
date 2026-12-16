@@ -121,7 +121,7 @@ export function ModelAnswer({ turn, model, change, cite }: Props) {
   const [answer, setAnswer] = useState<Synthesis>()
   const anchor = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (answer) anchor.current?.scrollIntoView({ block: 'nearest' })
+    if (answer) anchor.current?.closest('article')?.scrollIntoView({ block: 'start' })
   }, [answer])
   if (
     model &&
@@ -145,7 +145,7 @@ export function ModelAnswer({ turn, model, change, cite }: Props) {
           <span className="model-name">
             <ModelIcon provider={answer.model.provider} />
             {answer.model.name}
-            <Check size={14} />
+            {answer.sources.length > 0 && <Check size={14} />}
           </span>
           <p>{answer.text}</p>
           <div className="source-chips" aria-label="Model sources">
@@ -153,7 +153,11 @@ export function ModelAnswer({ turn, model, change, cite }: Props) {
               <PassageLink key={i} item={e} cite={cite} />
             ))}
           </div>
-          <small>Model answer · Check the original passages</small>
+          <small>
+            {answer.sources.length
+              ? 'Model answer · Check the original passages'
+              : 'No verified citation · Local matches follow'}
+          </small>
         </div>
       )}
       <h3>{turn.answer.title}</h3>
