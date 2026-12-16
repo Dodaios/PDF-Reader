@@ -1,0 +1,99 @@
+.viewport {
+  flex: 1;
+  overflow: auto;
+  background: #edeef0;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+}
+.sheets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  margin: auto;
+}
+.sheet {
+  position: relative;
+  background: white;
+  box-shadow:
+    0 2px 6px #26293214,
+    0 0 0 1px #23242b0c;
+  isolation: isolate;
+  overflow: hidden;
+}
+.image,
+.render,
+.render canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.render-error {
+  position: absolute;
+  inset: 30% 0 auto;
+  text-align: center;
+  color: #98451c;
+  font-size: 13px;
+}
+
+/* PDF.js text positioning contract. Based on Mozilla's pdf_viewer.css,
+   distributed under Apache-2.0. Only selectable text is mounted. */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  color-scheme: only light;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer[data-main-rotation='90'] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.textLayer[data-main-rotation='180'] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.textLayer[data-main-rotation='270'] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.textLayer :is(span, br) {
+  position: absolute;
+  white-space: pre;
+  color: transparent;
+  cursor: text;
+  transform-origin: 0 0;
+  -webkit-user-select: text;
+  user-select: text;
+  font-size: calc(var(--text-scale-factor) * var(--font-height, 0));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(var(--min-font-size-inv));
+}
+.textLayer {
+  mix-blend-mode: multiply;
+}
+.textLayer mark {
+  color: transparent;
+  background: #ffd44176;
+  border-radius: 2px;
+  scroll-margin: 70px;
+}
+.textLayer mark.current {
+  background: #ffb12499;
+  outline: 1px solid #e7811b;
+}
+.textLayer ::selection {
+  background: #508df955;
+}
+.textLayer br::selection {
+  background: none;
+}
