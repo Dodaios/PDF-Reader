@@ -12,7 +12,7 @@
     "dev": "npm run assets && vite",
     "check": "tsc --noEmit",
     "build": "npm run assets && npm run check && vite build && node scripts/offline.mjs",
-    "start": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "start": "node scripts/start.mjs",
     "test": "node --test tests/*.test.mjs",
     "e2e": "playwright test"
   },

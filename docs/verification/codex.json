@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-16T18:28:14.933Z",
+  "os": "win32",
+  "chromium": "160.0.8195.19",
+  "provider": "codex",
+  "model": "gpt-6.2-sol",
+  "pdfSHA256": "ef1e05602948cc1435f9d812819d79084e41f2980c2bd6a1fbc9bf443f7115c7",
+  "approved": {
+    "question": "How far did the glacier retreat?",
+    "excerpts": [
+      {
+        "id": 0,
+        "page": 3,
+        "text": "The upper glacier retreated 42 metres during the five years of the survey."
+      }
+    ]
+  },
+  "answer": "The upper glacier retreated 42 metres over the five-year survey.",
+  "calls": [
+    "/api/codex/models",
+    "/api/codex/answer"
+  ],
+  "citationPage": 3,
+  "marked": "The upper glacier retreated 42 metres during the five years of the survey."
+}

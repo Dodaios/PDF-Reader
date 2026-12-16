@@ -14,12 +14,14 @@ import {
   Columns2,
   Check,
   ChevronRight,
-  Monitor,
 } from 'lucide-react'
 import type { Answer } from './agent/run'
 import type { Evidence } from './agent/document'
 import { Button } from './Controls'
 import { ModelAnswer } from './ModelAnswer'
+import { ModelIcon, ModelPicker } from './ModelPicker'
+import type { Selection } from './agent/model-contract'
+import './models.css'
 
 export type Turn = { id: number; request: string; answer: Answer }
 
@@ -82,7 +84,17 @@ function Suggestions({
   )
 }
 
-function Response({ turn, cite }: { turn: Turn; cite: (e: Evidence) => void }) {
+function Response({
+  turn,
+  cite,
+  model,
+  change,
+}: {
+  turn: Turn
+  cite: (e: Evidence) => void
+  model?: Selection
+  change: () => void
+}) {
   const { request, answer } = turn
   return (
     <article>
@@ -96,19 +108,12 @@ function Response({ turn, cite }: { turn: Turn; cite: (e: Evidence) => void }) {
           </span>
         ))}
       </div>
-      <h3>{answer.title}</h3>
-      {answer.evidence.map((e, i) => (
-        <div className="evidence" key={i}>
-          <p>{e.quote}</p>
-          <button onClick={() => cite(e)}>
-            <FileText size={13} />
-            Page {e.page}
-            <ArrowUpRight size={13} />
-          </button>
-        </div>
-      ))}
+      {answer.evidence.length > 0 ? (
+        <ModelAnswer turn={turn} cite={cite} model={model} change={change} />
+      ) : (
+        <h3>{answer.title}</h3>
+      )}
       {answer.note && <p className="note">{answer.note}</p>}
-      {answer.evidence.length > 0 && <ModelAnswer turn={turn} cite={cite} />}
     </article>
   )
 }
@@ -133,11 +138,12 @@ type Props = {
 
 export function Prompt(p: Props) {
   const [info, setInfo] = useState(false)
+  const [model, setModel] = useState<Selection>()
   const bottom = useRef<HTMLDivElement>(null)
   const ready = p.total === p.progress
   useEffect(() => {
     if (p.open && p.turns.length) bottom.current?.scrollIntoView({ block: 'start' })
-  }, [p.turns, p.open])
+  }, [p.turns, p.open, model])
   useEffect(() => {
     if (!p.open) setInfo(false)
   }, [p.open])
@@ -172,7 +178,12 @@ export function Prompt(p: Props) {
           <div aria-live="polite">
             {p.turns.map((t, i) => (
               <div ref={i === p.turns.length - 1 ? bottom : undefined} key={t.id}>
-                <Response turn={t} cite={p.cite} />
+                <Response
+                  turn={t}
+                  cite={p.cite}
+                  model={i === p.turns.length - 1 ? model : undefined}
+                  change={() => setInfo(true)}
+                />
               </div>
             ))}
           </div>
@@ -196,21 +207,14 @@ export function Prompt(p: Props) {
       )}
       <div className="compose">
         {info && (
-          <div className="info">
-            <Button label="Close details" onClick={() => setInfo(false)}>
-              <X />
-            </Button>
-            <strong>On-device agent</strong>
-            <p>
-              English commands run locally. Keyword ranking selects original text. No language
-              model, cloud uploads or OCR.
-            </p>
-            <p>Try “Find ‘water’, open the second match and summarize that page”.</p>
-            <p>
-              {p.bridge ||
-                'To receive tasks from Dodaios, connect the optional MCP server described in the README.'}
-            </p>
-          </div>
+          <ModelPicker
+            current={model}
+            choose={(next) => {
+              setModel(next)
+              setInfo(false)
+            }}
+            close={() => setInfo(false)}
+          />
         )}
         <div className="box">
           <textarea
@@ -229,9 +233,16 @@ export function Prompt(p: Props) {
             }}
           />
           <div className="send">
-            <button className="local" aria-expanded={info} onClick={() => setInfo(!info)}>
-              <Monitor size={15} />
-              Local agent
+            <button
+              className="local"
+              aria-label="Choose model"
+              title={model?.name ?? 'Choose model'}
+              aria-haspopup="dialog"
+              aria-expanded={info}
+              onClick={() => setInfo(!info)}
+            >
+              <ModelIcon provider={model?.provider} />
+              <span>{model?.name ?? 'Local agent'}</span>
               <ChevronDown size={13} />
             </button>
             <Button label="Send prompt" disabled={!ready || !p.draft.trim()} onClick={send}>
@@ -240,9 +251,13 @@ export function Prompt(p: Props) {
           </div>
         </div>
         <div className="privacy">
-          <LockKeyhole size={12} />
+          {model?.provider === 'codex' ? <ModelIcon provider="codex" /> : <LockKeyhole size={12} />}
           {ready
-            ? p.bridge || 'Your PDF stays on this device'
+            ? model?.provider === 'codex'
+              ? 'Codex · Review before sending'
+              : model?.provider === 'ollama'
+                ? 'Ollama · On this device'
+                : p.bridge || 'Your PDF stays on this device'
             : 'Indexing ' + p.progress + ' of ' + p.total + ' pages'}
         </div>
       </div>

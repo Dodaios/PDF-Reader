@@ -199,7 +199,13 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (help || e.altKey || e.isComposing) return
+      if (
+        help ||
+        e.altKey ||
+        e.isComposing ||
+        (e.target instanceof HTMLElement && e.target.closest('dialog'))
+      )
+        return
       const k = e.key.toLowerCase()
       if (e.metaKey || e.ctrlKey) {
         if (!['o', 'f', 'k'].includes(k)) return
@@ -293,7 +299,7 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
                 {menuItem(<BookOpen />, 'Open sample PDF', reset)}
                 <p>
                   <ShieldCheck />
-                  Files and chats stay in this tab.
+                  Files stay local. You choose excerpts.
                 </p>
               </div>
             )}

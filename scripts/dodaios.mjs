@@ -1,34 +1,13 @@
 // Optional, one-way MCP integration. Only a stdio client can propose a task.
-// The loopback web app has no endpoint for returning a PDF, text or an answer.
+// The MCP tool has no way to retrieve a PDF, text or an answer.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { fileURLToPath } from 'node:url'
-import { access } from 'node:fs/promises'
-import { once } from 'node:events'
-import express from 'express'
+import { serve } from './host.mjs'
 import { z } from 'zod'
 
-const dist = fileURLToPath(new URL('../dist/', import.meta.url))
-await access(dist + 'index.html')
-const app = express()
-app.disable('x-powered-by')
-const listener = app.listen(Number(process.argv[2] ?? 4174), '127.0.0.1')
-await once(listener, 'listening')
-const host = '127.0.0.1:' + listener.address().port
+const { app, listener, host } = await serve(Number(process.argv[2] ?? 4174))
 const url = 'http://' + host + '/#dodaios'
 let recipient
-app.use((req, res, next) => {
-  if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://' + host))
-    return res.sendStatus(403)
-  if (req.method !== 'GET' && req.method !== 'HEAD') return res.sendStatus(405)
-  res.set({
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
-    'X-Content-Type-Options': 'nosniff',
-    'Cross-Origin-Resource-Policy': 'same-origin',
-  })
-  next()
-})
 app.get('/dodaios/requests', (req, res) => {
   if (
     req.headers.accept !== 'text/event-stream' ||
@@ -43,7 +22,6 @@ app.get('/dodaios/requests', (req, res) => {
     if (recipient === res) recipient = undefined
   })
 })
-app.use(express.static(dist, { redirect: false }))
 
 const mcp = new McpServer({ name: 'dodaios-pdf-reader', version: '1.0.0' })
 mcp.registerTool(

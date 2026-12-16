@@ -19,7 +19,7 @@ npm run build
 npm start
 ```
 
-Open [the reader on this computer](http://127.0.0.1:4173/). Keep the server running for the first load. The build generates the sample PDF, icons, locally served fonts and PDF.js resources. There are no API keys or provider accounts to configure.
+Open [the reader on this computer](http://127.0.0.1:4173/). Keep the server running for the first load and whenever you use Codex. The build generates the sample PDF, icons, locally served fonts and PDF.js resources. The default local agent works without an account or API keys. For model-written answers, [choose Ollama or Codex](#choose-an-answer-model).
 
 Use **Open PDF** or drop a file on the reader. **More options → Open sample PDF** restores *The Living Alps*. The Download button saves the original PDF. Bookmarks, the last 30 turns and highlights belong to the current tab and document. Reloading or replacing the document clears them.
 
@@ -67,7 +67,46 @@ Start with the included eight-page report. Its illustration, field notes and mea
 
 The default agent is deterministic. The [planner](src/agent/planner.ts) interprets the user's English request as a sequence of bounded actions. The [executor](src/agent/run.ts) resolves later steps against previous results. It searches selectable text, ranks sentences by matching terms and position, chooses passages from different pages, and tracks exact offsets for highlights. Summaries are extracts. Comparisons show representative passages per page. Quotation marks request literal, case-insensitive search. Unquoted questions use keyword retrieval and can miss synonyms or pick irrelevant passages.
 
-This path works without Dodaios Desktop, an LLM, an internet connection after installation or a paid service. The two integrations below are optional and independent.
+This path works without Dodaios Desktop, an LLM, an internet connection after installation or a paid service. Model answers and the desktop task bridge are independent options.
+
+## Choose an answer model
+
+Open **Dodaios Prompt** and click **Local agent** under the question box. The picker shows **Reader**, **Ollama** and **Codex**. Choosing a provider checks its connection without sending PDF text. Select an available model. The selection applies to this document until you change it, switch files or reload. Click the model name to change it, refresh the list or choose **Reader → Use local agent**.
+
+| Choice | Where the work runs | What you approve |
+| --- | --- | --- |
+| Reader | Browser, including offline | No model requests |
+| Ollama | Your local Ollama server | **Generate locally** sends the question and checked passages to this computer |
+| Codex | OpenAI through the signed-in Codex CLI | **Send to Codex once** shares the question and checked passages with OpenAI using your ChatGPT plan |
+
+Try **How far did the glacier retreat?** in *The Living Alps*. The reader first searches locally. The review shows the question and exact excerpts, each with a page number. Uncheck anything you want to exclude, then confirm. The model receives up to six excerpts of at most 600 characters each, their page numbers and reference IDs, together with the question and fixed answer instructions. File bytes, filename, metadata, previous turns and unchecked text are excluded. Check the question itself for sensitive information.
+
+The generated answer has clickable page references above the original evidence. **Page 3** should take you to the highlighted **42 metres** sentence. Requests without relevant passages stay local. Model output never becomes a navigation instruction or executable markup. Invalid source IDs, timeouts and connection failures leave the original passages available. Cancel stops waiting and requests cancellation. It cannot recall information already sent.
+
+![Reviewing a single approved excerpt before using the ChatGPT subscription](docs/screenshots/codex-review.png)
+
+[Model picker on a narrow screen](docs/screenshots/model-picker.png) · [Choosing one passage on a narrow screen](docs/screenshots/mobile-review.png)
+
+### Ollama on this device
+
+1. Install [Ollama](https://ollama.com/download) and open it. If you run it from a terminal, start `ollama serve` once. Use a trusted local server at `127.0.0.1:11434`. See [Ollama's local-only settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) to disable its cloud features.
+2. Check `ollama list`. Use a local GGUF chat model that fits your available memory and supports [structured output](https://docs.ollama.com/capabilities/structured-outputs). If you need a small model and want to download it, one example is `ollama pull qwen3:1.7b`. The reader never downloads a model or launches a service.
+3. Choose **Ollama**, refresh the list and select the installed model. Cloud tags and models marked remote are excluded. The reader rechecks the tag and its completion capability before generation. **Ollama connected** confirms model discovery. Successful generation also requires a completed model response with valid sources.
+
+[See the live local answer](docs/screenshots/ollama-answer.png)
+
+### Codex with a ChatGPT subscription
+
+1. Install or update the [official Codex CLI](https://developers.openai.com/codex/cli/) on the same computer. For an npm installation, run `npm install -g @openai/codex`. Check `codex --version`. This integration was exercised with CLI 0.177.1.
+2. Run `codex login status`. If needed, run `codex login` and choose **Sign in with ChatGPT** in the browser. Where enabled, `codex login --device-auth` is the [official device-code alternative](https://developers.openai.com/codex/auth/). Complete sign-in in Codex. Never paste passwords, keys, device codes or token files into the reader.
+3. Start or restart `npm start` after installing the CLI, open the loopback reader and choose **Codex**. Once **ChatGPT connected** appears, select a visible model. Hover over the model name to see its ID. Model availability and usage limits depend on your ChatGPT account and workspace.
+4. Review the excerpts before each request. The local host checks the signed-in account, usage window and model catalog with the [Codex app server](https://developers.openai.com/codex/app-server/). It requests a single [ephemeral, read-only Codex execution](https://developers.openai.com/codex/noninteractive/) in a temporary directory, with user configuration, project instructions, shell tools, web search, hooks, plugins and memories disabled for the answer. Only Codex manages credentials. The bridge excludes API keys from the child environment and requires ChatGPT authentication. It has no paid API or alternative provider fallback.
+
+If the CLI is signed out, uses another sign-in method, cannot verify allowance or reports a limit, the reader stops. Check the CLI and your account, then **Refresh models** or return to **Reader**. The reader never buys credits. ChatGPT usage and workspace policies still apply. The model can make mistakes even with valid references.
+
+[See the live subscription answer](docs/screenshots/codex-answer.png)
+
+**Host boundary.** Use a trusted checkout and CLI installation. The local server binds to IPv4 loopback. It restricts browser requests to its own origin, requires a confirmation field and accepts a bounded payload. It cannot authenticate other programs running on the same machine. Do not expose it through a network proxy or run it on an untrusted shared host. The Vite development server and static HTTPS deployments have no subscription bridge. The model picker requires a loopback reader. Plain reading and local search still work in a static deployment.
 
 ### Receive tasks from Dodaios Desktop
 
@@ -92,14 +131,6 @@ This project implements the public [Dodaios MCP connection contract](https://git
 4. Ask Dodaios to call `pdf_reader_prompt` with `{"request":"Find the last occurrence of 'ibex'"}`. Review the request and choose **Run in reader** or **Dismiss**. The tool reports delivery for review. The answer stays in the reader, and the assistant receives no file name, document text or results.
 
 Use this optional channel only on a trusted local machine. The loopback event stream is single-client and does not authenticate other local processes. Do not include private content in the task sent through Dodaios. Its own configured provider and billing rules apply separately. Disable the MCP connection in Dodaios to stop the bridge.
-
-### Optional answer with a local model
-
-On the loopback reader, a response with citations offers **Answer with Ollama**. Use an existing local [Ollama](https://docs.ollama.com/faq) server on `127.0.0.1:11434` with a downloaded GGUF chat model supporting [structured output](https://docs.ollama.com/capabilities/structured-outputs). Run the service in local-only mode and trust its configuration before sharing text. The reader installs no models and sends no credentials.
-
-1. Choose **List local models** to inspect installed models. Select one.
-2. **Generate answer** sends the current question and up to 600 characters from each cited passage to that service once. No file bytes, file name, earlier turns or tools are sent. Remote and cloud tags are rejected.
-3. Check generated prose against the quotes. Only valid excerpt IDs become page buttons. The reader cannot guarantee that a model's claims follow from those excerpts. Cancellation, timeouts and invalid references leave the original evidence available.
 
 ## Privacy and limits
 
@@ -127,7 +158,20 @@ npm run e2e
 
 On Linux use `npx playwright install --with-deps chromium firefox webkit` if system libraries are missing. The build includes strict TypeScript checking. Playwright starts the preview on port 4173 or reuses a local preview. Test PDF files are generated in memory. Never commit private PDFs, screenshots or traces.
 
-[CI](.github/workflows/ci.yml) runs Chromium on Windows and Linux, Firefox on Linux and WebKit on macOS. Tests cover a [240-page log](docs/screenshots/long.png), malformed and locked files, image-only and mixed-size pages, hostile content, navigation, keyboard controls, responsive layouts, citation jumps, the real stdio bridge and offline reload. Ollama tests use controlled responses. Chromium also checks installability. CI artifacts contain synthetic screenshots and failure traces for seven days. Browser viewport tests do not establish native Android, iOS or Safari compatibility.
+[CI](.github/workflows/ci.yml) runs Chromium on Windows and Linux, Firefox on Linux and WebKit on macOS. Tests cover a [240-page log](docs/screenshots/long.png), malformed and locked files, image-only and mixed-size pages, hostile content, navigation, keyboard controls, responsive layouts, citation jumps, the real stdio bridge and offline reload. Both model providers use controlled responses in CI. Chromium also checks installability. CI artifacts contain synthetic screenshots and failure traces for seven days. Browser viewport tests do not establish native Android, iOS or Safari compatibility.
+
+### Optional live verification
+
+After the production build and Chromium installation, run either check from a trusted checkout. Use an ID listed by your provider. The examples below use the models exercised in Windows Chromium. The Codex command explicitly approves a single public sample question and the glacier sentence on page 3 for OpenAI and uses subscription allowance.
+
+```sh
+node scripts/verify-live.mjs ollama qwen3:1.7b --local-only
+node scripts/verify-live.mjs codex gpt-6.2-sol --share-public-excerpt
+```
+
+The [manual check](scripts/verify-live.mjs) starts a separate loopback reader and a clean browser context. It checks the PDF bytes, verifies the exact selected excerpt before forwarding, looks for 42 in the answer and follows the citation from page 2 to the marked sentence on page 3. It saves screenshots and a JSON record under `tmp/live-ollama/` or `tmp/live-codex/`. These directories stay outside Git. Actual wording can vary.
+
+The [Ollama run](docs/verification/ollama.json) and [Codex run](docs/verification/codex.json) record the same public PDF digest, the approved question and excerpt, the browser request paths, the actual answer and the marked source. Both checks ran on Windows 11 with Chromium. The other OS and browser combinations in CI exercise the application with simulated provider responses.
 
 ## License
 
