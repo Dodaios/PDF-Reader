@@ -43,6 +43,11 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run e2e -- --project=${{ matrix.browser }}
+      - name: Verify the exported text and pixels independently
+        if: runner.os == 'Linux' && matrix.browser == 'chromium'
+        run: |
+          python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/pdf-check" pypdfium2==5.15.2 pypdf==7.4.0 pillow==13.0.0
+          PYTHONPATH="$RUNNER_TEMP/pdf-check" python3 scripts/verify-export.py test-results
       - name: Save synthetic fixture screenshots and failure traces
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

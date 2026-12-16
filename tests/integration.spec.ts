@@ -81,4 +81,12 @@ test('loads the installed shell offline and searches a PDF', async ({
   await page.getByRole('button', { name: 'Extract key figures' }).click()
   await expect(page.locator('.evidence').first()).toContainText('42 metres')
   await expect(page.locator('mark.current').first()).toBeInViewport()
+  await page
+    .getByLabel('Ask Dodaios Prompt')
+    .fill('Replace "12 monitoring stations" with "15 monitoring stations"')
+  await page.getByRole('button', { name: 'Send prompt' }).click()
+  await page.getByRole('button', { name: 'Preview replacement' }).click()
+  await page.getByRole('button', { name: 'Apply edit' }).click()
+  await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible()
+  await expect(page.locator('.sheet').nth(1)).toContainText('15 monitoring stations')
 })

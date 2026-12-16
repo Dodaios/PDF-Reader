@@ -75,12 +75,39 @@ const stop = new Set(
 )
 
 function words(s: string) {
-  const tokens = s.toLowerCase().match(/[\p{L}\d]+/gu) ?? []
+  const tokens =
+    s
+      .toLowerCase()
+      .replace(/['’]s\b/g, '')
+      .match(/[\p{L}\d]+/gu) ?? []
   return [
     ...new Set(
-      tokens.filter((t) => !stop.has(t)).map((t) => (t.length > 4 ? t.replace(/s$/, '') : t)),
+      tokens
+        .filter((t) => !stop.has(t))
+        .map((t) => (t.length > 4 ? t.replace(/(?:ing|ed|s)$/, '').replace(/e$/, '') : t)),
     ),
   ]
+}
+
+// Excerpts are leads, not proof. Refuse weak matches, especially a single
+// shared generic word in a question about an unrelated fact.
+export function supportsQuestion(query: string, results: Evidence[]) {
+  const terms = words(
+    query.replace(
+      /\b(?:far|long|high|often|amount|total|number|value|answer|question|does|give|information|across|provide)\b/gi,
+      '',
+    ),
+  )
+  if (!terms.length) return false
+  const body = results.map((r) => r.quote).join(' ')
+  const matched = new Set(words(body))
+  if (terms.filter((t) => matched.has(t)).length < Math.ceil(terms.length * 0.6)) return false
+  if (
+    /\bhow (?:many|much|far)\b/i.test(query) &&
+    !/\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand)\b/i.test(body)
+  )
+    return false
+  return true
 }
 
 // Pick verbatim evidence. Reward query coverage and uncommon terms, penalize

@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   FileText,
+  FilePenLine,
   Highlighter,
   ListFilter,
   LockKeyhole,
@@ -22,8 +23,10 @@ import { ModelAnswer } from './ModelAnswer'
 import { ModelIcon, ModelPicker } from './ModelPicker'
 import type { Selection } from './agent/model-contract'
 import './models.css'
+import type { EditIntent } from './agent/edit'
+import { EditRequest, type Editor } from './editor/EditRequest'
 
-export type Turn = { id: number; request: string; answer: Answer }
+export type Turn = { id: number; request: string; answer: Answer; edit?: EditIntent }
 
 export function Spark({ size = 20 }: { size?: number }) {
   return (
@@ -39,11 +42,13 @@ function Suggestions({
   ready,
   ask,
   total,
+  edit,
 }: {
   sample: boolean
   ready: boolean
   ask: (request: string) => void
   total: number
+  edit: () => void
 }) {
   const options = [
     { label: 'Summarize this document', icon: FileText },
@@ -65,8 +70,13 @@ function Suggestions({
         <Spark size={32} />
       </div>
       <h2>Ask your PDF</h2>
-      <p>Find passages, pull out key details, or get a summary with page references.</p>
+      <p>Ask a question, compare pages or select text in the PDF to rewrite it.</p>
       <div className="suggestions">
+        <button disabled={!ready} onClick={edit}>
+          <FilePenLine size={17} />
+          <span>Edit a passage</span>
+          <ArrowUpRight size={15} />
+        </button>
         {options.map(({ icon: Icon, label, request }) => (
           <button
             key={label}
@@ -89,11 +99,13 @@ function Response({
   cite,
   model,
   change,
+  editor,
 }: {
   turn: Turn
   cite: (e: Evidence) => void
   model?: Selection
   change: () => void
+  editor?: Editor
 }) {
   const { request, answer } = turn
   return (
@@ -108,7 +120,21 @@ function Response({
           </span>
         ))}
       </div>
-      {answer.evidence.length > 0 ? (
+      {turn.edit ? (
+        editor ? (
+          <EditRequest
+            key={model?.provider + ':' + model?.id}
+            {...editor}
+            request={request}
+            intent={turn.edit}
+            model={model}
+            change={change}
+            cite={cite}
+          />
+        ) : (
+          <p className="note">Edit request closed.</p>
+        )
+      ) : answer.evidence.length > 0 ? (
         <ModelAnswer turn={turn} cite={cite} model={model} change={change} />
       ) : (
         <h3>{answer.title}</h3>
@@ -119,6 +145,9 @@ function Response({
 }
 
 type Props = {
+  editor: Editor
+  selection?: Evidence | string
+  clearSelection: () => void
   turns: Turn[]
   ask: (s: string) => void
   reset: () => void
@@ -173,7 +202,23 @@ export function Prompt(p: Props) {
       </div>
       <div className="thread">
         {!p.turns.length ? (
-          <Suggestions sample={p.sample} ready={ready} ask={p.ask} total={p.total} />
+          <Suggestions
+            sample={p.sample}
+            ready={ready}
+            ask={p.ask}
+            total={p.total}
+            edit={() => {
+              if (!p.draft)
+                p.setDraft(
+                  p.selection
+                    ? 'Rewrite the selected text more clearly'
+                    : p.sample
+                      ? 'Replace “12 monitoring stations” with “15 monitoring stations” on page 2'
+                      : 'Replace “old text” with “new text”',
+                )
+              document.getElementById('question')?.focus()
+            }}
+          />
         ) : (
           <div aria-live="polite">
             {p.turns.map((t, i) => (
@@ -182,6 +227,7 @@ export function Prompt(p: Props) {
                   turn={t}
                   cite={p.cite}
                   model={i === p.turns.length - 1 ? model : undefined}
+                  editor={i === p.turns.length - 1 ? p.editor : undefined}
                   change={() => setInfo(true)}
                 />
               </div>
@@ -217,11 +263,23 @@ export function Prompt(p: Props) {
           />
         )}
         <div className="box">
+          {p.selection && (
+            <div className="selection-note">
+              <span>
+                {typeof p.selection === 'string'
+                  ? p.selection
+                  : 'Page ' + p.selection.page + ' · ' + p.selection.quote}
+              </span>
+              <Button label="Clear selection" onClick={p.clearSelection}>
+                <X />
+              </Button>
+            </div>
+          )}
           <textarea
             id="question"
             aria-label="Ask Dodaios Prompt"
             maxLength={1000}
-            placeholder="Ask about this PDF…"
+            placeholder={p.selection ? 'Ask about or edit this text…' : 'Ask or edit this PDF…'}
             rows={2}
             value={p.draft}
             onChange={(e) => p.setDraft(e.target.value)}

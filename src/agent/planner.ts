@@ -67,7 +67,8 @@ export function plan(request: string, current: number, total: number) {
       quoted.push((a ?? b ?? c).trim())
       return ' #' + (quoted.length - 1) + '# '
     })
-  const clauses = text.split(
+  const combined = text.replace(/\s+and\s+(?=(?:what|which|how|where|when|who|why)\b)/gi, ' & ')
+  const clauses = combined.split(
     /\s*(?:;|\b(?:and\s+)?then\b|(?:,\s*(?:and\s+)?|\s+and\s+|[.!?]\s+)(?=(?:please\s+)?(?:go|jump|take|open|visit|navigate|select|highlight|show|summari\w*|compare|give|answer|what|find|search|extract|list|tell|explain|count|mark|read)\b))\s*/i,
   )
   let page = current
@@ -91,6 +92,23 @@ export function plan(request: string, current: number, total: number) {
       !terms.length &&
       /\b(?:key|extract|list|show|find|important|all|give)\b/i.test(clause)
     const ref = following.test(clause)
+    if (
+      /^\s*(?:how|what|when|who|where|why|which|does|did|is|was|were|are|can you explain)\b/i.test(
+        clause,
+      ) &&
+      !isSummary &&
+      !isFigures &&
+      !compare &&
+      !/\bhow many pages\b/i.test(clause)
+    ) {
+      actions.push({
+        kind: 'extract',
+        mode: 'answer',
+        query: residual.replace(/#(\d+)#/g, (_, n) => quoted[Number(n)] ?? ''),
+        pages: scope,
+      })
+      continue
+    }
     if (
       !terms.length &&
       /\b(?:page count|number of pages|how many pages (?:are (?:there|in)|does|in))\b/i.test(clause)

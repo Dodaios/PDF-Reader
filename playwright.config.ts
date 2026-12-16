@@ -10,7 +10,7 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 3,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:4193',
     viewport: { width: 1440, height: 960 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -21,8 +21,8 @@ export default defineConfig({
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
   webServer: {
-    command: 'npm start',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
+    command: 'node scripts/start.mjs 4193',
+    url: 'http://127.0.0.1:4193',
+    reuseExistingServer: false,
   },
 })

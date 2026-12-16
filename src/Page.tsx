@@ -24,6 +24,7 @@ function paint(layer: TextLayer, hits: Hit[], active?: Hit) {
   let target: HTMLElement | undefined
   layer.textDivs.forEach((span, i) => {
     const start = offsets[i]
+    span.dataset.textStart = String(start)
     const value = layer.textContentItemsStr[i]
     const end = start + value.length
     if (!value) return
@@ -124,7 +125,7 @@ export function Page({ book, page, width, rotation, thumb, hits, selected, locat
     if (target) locate?.(target)
   }, [layer, hits, selected, locate])
   return (
-    <div className="image">
+    <div className="image" data-pdf-page={thumb ? undefined : page}>
       <div ref={root} className="render" />
       {error && (
         <span className="render-error">{thumb ? '!' : 'Could not render page ' + page + '.'}</span>

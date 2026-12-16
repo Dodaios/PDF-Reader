@@ -1,0 +1,225 @@
+.version-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 44px;
+  background: #fff5ee;
+  border-bottom: 1px solid #fae1d3;
+  padding: 3px 15px;
+  font-size: 13px;
+  font-weight: 510;
+}
+.version-bar button {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.version-bar button:hover {
+  background: #f9e3d6;
+}
+.version-bar button:last-child:not(.icon),
+.selection-action {
+  background: #27282a;
+  color: white;
+}
+.version-bar .icon {
+  min-height: 28px;
+  height: 28px;
+}
+.selection-action {
+  position: absolute;
+  bottom: 18px;
+  align-self: center;
+  z-index: 3;
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+.selection-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  padding: 1px 5px 1px 9px;
+  border-radius: 8px;
+  background: var(--pale);
+  color: var(--dark);
+  font-size: 12px;
+}
+.selection-note span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.selection-note .icon {
+  width: 26px;
+  height: 30px;
+}
+.selection-note .icon svg {
+  width: 14px;
+}
+.edit-request .evidence button {
+  margin-right: 6px;
+}
+.edit-request > p svg {
+  display: inline;
+  vertical-align: -3px;
+  margin-right: 3px;
+}
+.edit-request [role='alert'],
+.edit-preview [role='alert'],
+.edit-help {
+  border-radius: 8px;
+  padding: 11px 13px;
+  color: #90371f;
+  background: #fff3ec;
+  font-size: 13px;
+}
+.targets p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 7px 0 15px;
+}
+.targets button {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  padding: 13px 6px;
+  width: 100%;
+  text-align: left;
+}
+.targets button:hover {
+  background: #fafafa;
+}
+.targets button strong {
+  color: var(--dark);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.targets mark {
+  background: #fff0ab;
+}
+dialog.edit-preview {
+  width: min(600px, 95vw);
+  max-height: 92dvh;
+  border-radius: 18px;
+  padding: 14px 22px 18px;
+  overflow: auto;
+}
+.edit-preview h2 {
+  font-weight: 640;
+}
+.edit-preview > p {
+  font-size: 13px;
+  color: #595b60;
+  line-height: 1.55;
+}
+.edit-preview section {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 14px 0;
+  padding: 13px 16px 10px;
+}
+.edit-preview h3 {
+  font-size: 12px;
+  font-weight: 610;
+  color: #64666a;
+}
+.edit-preview section p {
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 4px 0 11px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.edit-preview img {
+  max-width: 100%;
+  max-height: 145px;
+  margin: 0 auto;
+  border-radius: 4px;
+  border: 1px solid #0001;
+}
+.edit-preview .replacement {
+  border-color: #b3dac5;
+  background: #f1faf6;
+}
+.edit-preview .replacement h3 {
+  color: #1b6744;
+}
+.edit-preview footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 16px;
+  position: sticky;
+  bottom: -18px;
+  background: white;
+  padding-bottom: 8px;
+}
+.edit-preview footer button {
+  font-weight: 550;
+  font-size: 14px;
+  margin: 0;
+  width: auto;
+  padding: 10px 18px;
+  border-radius: 9px;
+}
+.edit-preview footer button:first-child:hover {
+  background: var(--hover);
+}
+.edit-preview .action {
+  background: var(--dark);
+}
+@media (max-width: 600px) {
+  .version-bar {
+    gap: 4px;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .version-bar button {
+    padding: 5px;
+    gap: 4px;
+  }
+  dialog.edit-preview {
+    padding: 8px 14px 14px;
+  }
+  .edit-preview footer {
+    bottom: -14px;
+  }
+  .start {
+    padding-top: 12px;
+  }
+}
+@media (max-height: 780px) {
+  .start .emblem {
+    display: none;
+  }
+}
+.adjustment {
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: 540;
+}
+.adjustment textarea {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 14px;
+  font-weight: 420;
+}
+.adjustment textarea:focus {
+  border-color: var(--accent);
+}
+.adjustment button {
+  padding: 6px 0;
+  color: var(--dark);
+}

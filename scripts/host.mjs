@@ -7,6 +7,9 @@ import { codex, CodexError } from './codex.mjs'
 import {
   answerFormat,
   checkedAnswer,
+  checkedEdit,
+  editFormat,
+  editInstructions,
   excerptLimit,
   instructions,
 } from '../src/agent/model-contract.ts'
@@ -15,6 +18,7 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const submission = z
   .strictObject({
     confirm: z.literal(true),
+    mode: z.literal('edit').optional(),
     model: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/),
     question: z.string().min(1).max(1000),
     excerpts: z
@@ -28,7 +32,11 @@ const submission = z
       .min(1)
       .max(6),
   })
-  .refine((data) => data.excerpts.every((e, i) => e.id === i))
+  .refine(
+    (data) =>
+      data.excerpts.every((e, i) => e.id === i) &&
+      (data.mode !== 'edit' || data.excerpts.length === 1),
+  )
 
 // The production build and the optional Dodaios bridge share this host.
 // Keep the signed-in CLI away from dev middleware and arbitrary web origins.
@@ -85,19 +93,23 @@ export async function serve(port, invoke = codex) {
       try {
         if (!generating) return res.json(await invoke(null, signal))
         const { question, excerpts, model } = parsed.data
+        const edit = parsed.data.mode === 'edit'
         const result = await invoke(
           {
             model,
-            format: answerFormat(excerpts),
-            prompt: instructions + '\n\n' + JSON.stringify({ question, excerpts }),
+            format: edit ? editFormat : answerFormat(excerpts),
+            prompt:
+              (edit ? editInstructions : instructions) +
+              '\n\n' +
+              JSON.stringify({ question, excerpts }),
           },
           signal,
         )
         let checked
         try {
-          checked = checkedAnswer(result, excerpts.length)
+          checked = edit ? checkedEdit(result) : checkedAnswer(result, excerpts.length)
         } catch {
-          throw new CodexError('invalid')
+          throw new CodexError(edit ? 'invalid_edit' : 'invalid')
         }
         res.json(checked)
       } catch (error) {

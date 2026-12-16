@@ -1,12 +1,14 @@
 import type { Evidence } from './document'
 import {
   checkedAnswer,
+  checkedEdit,
+  grounded,
   excerptLimit,
   type ModelInfo,
   type Submission,
   type Selection,
 } from './model-contract'
-import { listModels, ollama } from './ollama'
+import { listModels, ollama, ollamaEdit } from './ollama'
 
 export type Provider = Selection['provider']
 export type Synthesis = { model: Selection; text: string; sources: Evidence[] }
@@ -61,13 +63,39 @@ export async function generate(
           await subscription('answer', signal, { confirm: true, model: model.id, ...data }),
           selected.length,
         )
-  return { model, text: result.answer, sources: result.sources.map((i) => selected[i]) }
+  const verified = grounded(result, data.excerpts)
+  return { model, text: verified.answer, sources: verified.sources.map((i) => selected[i]) }
+}
+
+export async function proposeEdit(
+  model: Selection,
+  request: string,
+  target: Evidence,
+  signal: AbortSignal,
+) {
+  if (!loopback) throw Error('host')
+  if (target.quote.length > excerptLimit) throw Error('invalid_edit')
+  const data = preview(request, [target])
+  const result =
+    model.provider === 'ollama'
+      ? await ollamaEdit(model.id, data, signal)
+      : checkedEdit(
+          await subscription('answer', signal, {
+            confirm: true,
+            model: model.id,
+            mode: 'edit',
+            ...data,
+          }),
+        )
+  return result.replacement
 }
 
 export function failure(provider: Provider, error: unknown) {
   const local = provider === 'ollama'
   const code = error instanceof Error ? error.message : ''
   const messages: Record<string, string> = {
+    invalid_edit:
+      'The model could not provide a plain-text replacement. Try a shorter or more specific instruction.',
     missing: 'Codex CLI was not found. Install the official CLI and restart the reader server.',
     signed_out: 'Sign in with ChatGPT using codex login, then reconnect.',
     wrong_auth: 'ChatGPT sign-in required. API keys and other providers are disabled.',

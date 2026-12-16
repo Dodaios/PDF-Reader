@@ -13,6 +13,8 @@ import {
   Bookmark,
   RotateCw,
   ShieldCheck,
+  Undo2,
+  FilePenLine,
 } from 'lucide-react'
 import { indexBook, download, openBook, type Book } from './pdf'
 import { find, type Evidence } from './agent/document'
@@ -21,6 +23,9 @@ import { Button, MatchBar, Toolbar, type Zoom } from './Controls'
 import { Pages, Viewport } from './Viewport'
 import { Prompt, Spark, type Turn } from './Prompt'
 import './styles.css'
+import { readSelection } from './editor/selection'
+import { editIntent } from './agent/edit'
+import type { Candidate } from './editor/candidate'
 
 function useBreakpoint(query: string) {
   const [yes, set] = useState(() => matchMedia(query).matches)
@@ -67,7 +72,20 @@ function Shortcuts({ close }: { close: () => void }) {
   )
 }
 
-function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset: () => void }) {
+function Reader({
+  book: original,
+  choose,
+  reset,
+}: {
+  book: Book
+  choose: () => void
+  reset: () => void
+}) {
+  const [book, setBook] = useState(original)
+  const [history, setHistory] = useState<{ file: File; page: number }[]>([])
+  const [selection, setSelection] = useState<Evidence | string>()
+  const [notice, setNotice] = useState('')
+  const switching = useRef<AbortController | null>(null)
   const total = book.pdf.numPages
   const [progress, setProgress] = useState(0)
   const [page, setPage] = useState(1)
@@ -92,6 +110,26 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
   const [bridge, setBridge] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
 
+  useEffect(() => () => switching.current?.abort(), [])
+  useEffect(() => {
+    function select() {
+      const current = readSelection(book.index)
+      if (current) setSelection(current)
+    }
+    function clearOnPointer(e: PointerEvent) {
+      if (e.target instanceof HTMLElement && e.target.closest('.viewport')) setSelection(undefined)
+    }
+    document.addEventListener('selectionchange', select)
+    document.addEventListener('pointerdown', clearOnPointer)
+    return () => {
+      document.removeEventListener('selectionchange', select)
+      document.removeEventListener('pointerdown', clearOnPointer)
+    }
+  }, [book])
+  function clearSelection() {
+    window.getSelection()?.removeAllRanges()
+    setSelection(undefined)
+  }
   useEffect(() => {
     const controller = new AbortController()
     void indexBook(book, controller.signal, setProgress)
@@ -157,7 +195,88 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
     setPrompt(true)
     requestAnimationFrame(() => document.getElementById('question')?.focus())
   }
+  async function switchVersion(file: File, at: number, undo: boolean) {
+    if (switching.current) return
+    const controller = new AbortController()
+    switching.current = controller
+    try {
+      const next = await openBook(file, controller.signal)
+      next.sample = original.sample && file === original.file
+      if (controller.signal.aborted) {
+        next.destroy()
+        return
+      }
+      setHistory((prev) =>
+        undo ? prev.slice(0, -1) : [...prev.slice(-7), { file: book.file, page: at }],
+      )
+      setTurns([])
+      setDraft('')
+      setRequests([])
+      clearSelection()
+      clear()
+      setProgress(0)
+      setBook(next)
+      setNotice(undo ? 'Edit undone.' : 'Edit applied.')
+      jump(at)
+      if (compact) setPrompt(false)
+    } finally {
+      switching.current = null
+    }
+  }
+  const commit = (candidate: Candidate) => switchVersion(candidate.file, candidate.page, false)
+  function undo() {
+    const previous = history.at(-1)
+    if (previous)
+      void switchVersion(previous.file, previous.page, true).catch(() =>
+        setNotice('Unable to undo this change.'),
+      )
+  }
+  function exportCopy() {
+    const name = original.file.name.replace(/\.pdf$/i, '') + '-edited.pdf'
+    download(new File([book.file], name, { type: 'application/pdf' }))
+  }
   function ask(request: string) {
+    const selected = typeof selection === 'object' ? selection : undefined
+    const edit =
+      typeof selection === 'string'
+        ? { targets: [], message: selection }
+        : editIntent(request, book.index, page, selected)
+    clearSelection()
+    setNotice('')
+    if (edit) {
+      const turn = {
+        id: ++sequence.current,
+        request,
+        edit,
+        answer: { title: 'Edit PDF', steps: ['Edit PDF'], evidence: [] },
+      }
+      setTurns((prev) => [...prev.slice(-29), turn])
+      clear()
+      if (edit.targets.length) {
+        setFocus({ hits: edit.targets, selected: 0 })
+        jump(edit.targets[0].page)
+      }
+      return
+    }
+    if (
+      selected &&
+      /\b(?:this|selection|selected|passage|highlighted|these words)\b/i.test(request)
+    ) {
+      const turn = {
+        id: ++sequence.current,
+        request,
+        answer: {
+          title: 'Selected passage',
+          steps: ['Page ' + selected.page],
+          evidence: [selected],
+        },
+      }
+      setTurns((prev) => [...prev.slice(-29), turn])
+      clear()
+      setFocus({ hits: [selected], selected: 0 })
+      jump(selected.page)
+      return
+    }
     const result = run(request, book.index, page, focus)
     const turn = { id: ++sequence.current, request, answer: result.answer }
     setTurns((prev) => [...prev.slice(-29), turn])
@@ -208,6 +327,16 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
         return
       const k = e.key.toLowerCase()
       if (e.metaKey || e.ctrlKey) {
+        if (
+          k === 'z' &&
+          history.length &&
+          !e.shiftKey &&
+          !(e.target instanceof HTMLElement && e.target.matches('input,textarea'))
+        ) {
+          e.preventDefault()
+          undo()
+          return
+        }
         if (!['o', 'f', 'k'].includes(k)) return
         e.preventDefault()
         if (k === 'o') choose()
@@ -268,7 +397,7 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
         <div className="filename">
           <FileText size={17} />
           <span title={book.file.name}>{book.file.name}</span>
-          {book.sample && <small>Sample</small>}
+          {original.sample && !history.length && <small>Sample</small>}
         </div>
         <div className="actions">
           <button className="open" onClick={choose} aria-label="Open PDF">
@@ -278,7 +407,7 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
           <Button
             label="Download original PDF"
             className="icon download"
-            onClick={() => download(book.file)}
+            onClick={() => download(original.file)}
           >
             <Download />
           </Button>
@@ -288,7 +417,7 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
             </Button>
             {menu && (
               <div className="menu">
-                {menuItem(<Download />, 'Download original PDF', () => download(book.file))}
+                {menuItem(<Download />, 'Download original PDF', () => download(original.file))}
                 {menuItem(<RotateCw />, 'Rotate clockwise', rotate)}
                 {menuItem(
                   <Bookmark />,
@@ -312,6 +441,30 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
           )}
         </div>
       </header>
+      {(history.length > 0 || notice) && (
+        <div className="version-bar">
+          <span role="status">
+            {notice || 'Edited copy'}
+            {progress < total ? ' Updating text…' : ''}
+          </span>
+          {history.length > 0 ? (
+            <>
+              <button onClick={undo}>
+                <Undo2 size={15} />
+                Undo
+              </button>
+              <button onClick={exportCopy}>
+                <Download size={15} />
+                Export PDF
+              </button>
+            </>
+          ) : (
+            <Button label="Dismiss notice" onClick={() => setNotice('')}>
+              <X />
+            </Button>
+          )}
+        </div>
+      )}
       <div className="workspace">
         {narrow && pages && (
           <button className="veil" aria-label="Dismiss pages" onClick={() => setPages(false)} />
@@ -360,15 +513,24 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
             rotation={rotation}
             onScale={setScale}
           />
+          {selection && !prompt && !compact && (
+            <button className="selection-action" onClick={openPrompt}>
+              <FilePenLine size={16} />
+              Edit selection
+            </button>
+          )}
           {compact && (
             <button className="mobile-prompt" onClick={openPrompt}>
               <Spark size={18} />
-              Dodaios Prompt
+              {selection ? 'Edit selection' : 'Dodaios Prompt'}
               <ChevronDown size={16} />
             </button>
           )}
         </main>
         <Prompt
+          editor={{ book, commit }}
+          selection={selection}
+          clearSelection={clearSelection}
           open={prompt}
           compact={compact}
           turns={turns}
@@ -377,6 +539,7 @@ function Reader({ book, choose, reset }: { book: Book; choose: () => void; reset
           setDraft={setDraft}
           reset={() => {
             clear()
+            clearSelection()
             setTurns([])
             setDraft('')
           }}
